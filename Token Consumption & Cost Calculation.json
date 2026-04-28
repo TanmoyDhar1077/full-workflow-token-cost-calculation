@@ -1,0 +1,406 @@
+{
+  "name": "Token Consumption & Cost Calculation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cost-calculation",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -208,
+        0
+      ],
+      "id": "ca631f06-0282-4436-9e34-cb6a2e0096fd",
+      "name": "Webhook",
+      "webhookId": "3ebbef30-cff7-40c9-8636-657c1aff971a"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=User Message:  {{ $json.body.message }}\nSender ID: {{ $json.body.sender_id }}",
+        "hasOutputParser": true,
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "You are a general Chat Bot. Just answer from your brain.\n - Sender ID Always present in output.(Not generate from your own)",
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        64,
+        0
+      ],
+      "id": "445ab447-6662-4366-990b-c8a8668c5de6",
+      "name": "AI Agent",
+      "retryOnFail": false,
+      "notesInFlow": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.sender_id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        224
+      ],
+      "id": "97a30041-401d-48b1-97ac-986e1609b29c",
+      "name": "Simple Memory",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "TrmtHoQOu2KBzlxD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/TrmtHoQOu2KBzlxD",
+          "cachedResultName": "Token Consumption & Cost Calculation Sub Flow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $now }}",
+            "workflow_name": "={{ $workflow.name }}",
+            "workflow_id": "={{ $workflow.id }}",
+            "execution_id": "={{ $execution?.id || 'test-mode' }}"
+          },
+          "matchingColumns": [
+            "execution_id"
+          ],
+          "schema": [
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "workflow_id",
+              "displayName": "workflow_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        -64
+      ],
+      "id": "a1be1653-8ad4-4024-9f8f-4f587c3c2bd9",
+      "name": "Call 'Token Consumption & Cost Calculation Sub Flow'"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"erroMessage\": {{ JSON.stringify($json.error) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        96
+      ],
+      "id": "9e872322-612c-4d2a-80d9-d4abc1740b91",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"sender_id\":\"0001\",\n  \"message\":\"In Bangladesh, the weekend is typically on Friday and Saturday.\"  \n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        272,
+        224
+      ],
+      "id": "1d472405-7a8b-442f-b9ca-214b289bf9c3",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -112,
+        224
+      ],
+      "id": "291b6aae-9fe0-4a2f-b1af-a15e12611208",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "PMZ5BS6dtkoCDRcP",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={  \n  \"sender_id\":\"{{ $json.output.sender_id }}\",  \n  \"message\":\"{{ $json.output.message }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        -64
+      ],
+      "id": "5986f36c-b964-4002-8050-7ca31dd5fc41",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        16,
+        224
+      ],
+      "id": "dadb6029-53f2-4992-b5e3-5c2aa202da06",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "2r7toIBSW740CAY2",
+          "name": "Groq account(Tanmoy)"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "connection": "keep-alive",
+            "host": "n8n.egeneration.co",
+            "x-forwarded-scheme": "https",
+            "x-forwarded-proto": "https",
+            "x-forwarded-for": "103.73.224.49",
+            "x-real-ip": "103.73.224.49",
+            "content-length": "63",
+            "content-type": "application/json",
+            "user-agent": "PostmanRuntime/7.51.1",
+            "accept": "*/*",
+            "cache-control": "no-cache",
+            "postman-token": "9e0a5f6c-1429-47f0-81d2-2e57262989d4",
+            "accept-encoding": "gzip, deflate, br"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "sender_id": "0001",
+            "message": "Hi, What's Up?"
+          },
+          "webhookUrl": "https://n8n.egeneration.co/webhook/cost-calculation",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "AI Agent": [
+      {
+        "json": {
+          "output": {
+            "sender_id": "0001",
+            "message": "Hello! Not much, just here to help. What's on your mind?"
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Respond to Webhook": [
+      {
+        "json": {
+          "output": {
+            "sender_id": "0001",
+            "message": "Hello! Not much, just here to help. What's on your mind?"
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Call 'Token Consumption & Cost Calculation Sub Flow'": [
+      {
+        "json": {
+          "output": {
+            "sender_id": "0001",
+            "message": "Hello! Not much, just here to help. What's on your mind?"
+          },
+          "time": "2026-04-23T05:25:17.602-04:00",
+          "workflow_name": "Token Consumption & Cost Calculation",
+          "workflow_id": "fmsrRfZpc-N1rrDodTEWX",
+          "execution_id": "3215"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Token Consumption & Cost Calculation Sub Flow'": {
+      "main": [
+        []
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        [
+          {
+            "node": "Call 'Token Consumption & Cost Calculation Sub Flow'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "967f86b4-c398-4f13-bd45-56030af04e6e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3a8e012802f256258478d64da1b16909abecf4f288a904a823a76f9e7910b8b4"
+  },
+  "id": "fmsrRfZpc-N1rrDodTEWX",
+  "tags": []
+}
